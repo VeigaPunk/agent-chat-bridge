@@ -1,0 +1,82 @@
+# Chat bridge between WhatsApp or Telegram and the Claude API.
+#
+# Install: copy this file to /etc/systemd/system/, then
+#   systemctl daemon-reload && systemctl enable --now agent-chat-bridge
+#
+# This unit expects:
+#   - the checkout at /opt/agent-chat-bridge, owned by root and readable by the
+#     service user (the service never needs to write there, so it cannot
+#     change its own code);
+#   - a system user and group named agent-chat-bridge;
+#   - .env in the checkout, readable only by that user (it holds the Claude API
+#     key and the channel tokens; see docs/deploy.md for the full walkthrough).
+#
+# Exit codes of node src/main.ts:
+#   0 = stopped on request (Ctrl-C or SIGTERM);
+#   1 = unexpected failure, restarting may help;
+#   2 = configuration problem, restarting cannot help until it is fixed.
+
+[Unit]
+Description=Chat bridge between WhatsApp or Telegram and the Claude API
+Documentation=file:///opt/agent-chat-bridge/docs/deploy.md
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=agent-chat-bridge
+Group=agent-chat-bridge
+# main.ts loads .env from the working directory with Node's own loader, so no
+# EnvironmentFile= is needed and .env keeps Node's parsing rules (real
+# environment variables, including DATA_DIR below, win over .env).
+WorkingDirectory=/opt/agent-chat-bridge
+# Change the path if `command -v node` prints another one. Node 24 or later.
+ExecStart=/usr/bin/node src/main.ts
+# systemd creates /var/lib/agent-chat-bridge owned by the service user. A
+# variable set here wins over the same name in .env, so DATA_DIR in .env is
+# ignored under this unit.
+StateDirectory=agent-chat-bridge
+Environment=DATA_DIR=%S/agent-chat-bridge
+Restart=on-failure
+RestartSec=10s
+# Exit code 2 means a configuration problem, restarting cannot fix it.
+RestartPreventExitStatus=2
+
+# Hardening. The service only needs to talk to the internet, read its checkout
+# and write its data directory, so it gets no privileges and no view of the
+# host beyond that.
+NoNewPrivileges=yes
+# Empty set: nothing needs a capability, not even binding a port (there is none).
+CapabilityBoundingSet=
+# Whole filesystem read-only except StateDirectory= and private /tmp.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+# Other processes are invisible: Node has no business seeing them.
+ProtectProc=invisible
+
+# Only TCP (IPv4/IPv6) for the outbound HTTPS long polling and Unix sockets for
+# local lookups; no raw/packet/netlink sockets.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+# Every history file is private to the service user.
+UMask=0077
+#
+# MemoryDenyWriteExecute is deliberately not set: Node's JIT compiler needs
+# writable+executable memory, so the service would fail to start.
+
+[Install]
+WantedBy=multi-user.target

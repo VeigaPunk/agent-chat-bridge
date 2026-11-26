@@ -1,0 +1,6 @@
+# Allow-list: ignore everything, then name the only things the image needs.
+# This keeps .env, data, node_modules, .git and the tests out of the build
+# context, so no secret can end up in the image.
+*
+!package.json
+!src/
