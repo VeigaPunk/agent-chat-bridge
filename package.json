@@ -1,0 +1,21 @@
+{
+  "name": "agent-chat-bridge",
+  "version": "0.1.0",
+  "description": "Chat with Claude from WhatsApp (Agent Platform) or Telegram, using your own Claude API key.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "mock:whatsapp": "node dev/mock-whatsapp-agent/cli.ts"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "typescript": "7.0.2"
+  }
+}
