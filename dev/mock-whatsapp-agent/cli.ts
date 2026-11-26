@@ -10,9 +10,16 @@ import { createInterface } from "node:readline";
 import { startMockWhatsAppAgentServer } from "./server.ts";
 
 const TOKEN = "mock-whatsapp-agent-dev-token";
-const PORT = 8787;
+const DEFAULT_PORT = 8787;
+
+// Another program may already be using the default port, so it can be changed:
+//   MOCK_WHATSAPP_PORT=8790 npm run mock:whatsapp
+const PORT = Number(process.env.MOCK_WHATSAPP_PORT ?? DEFAULT_PORT);
 
 async function main(): Promise<void> {
+  if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+    throw new Error("MOCK_WHATSAPP_PORT must be a port number between 1 and 65535.");
+  }
   const server = await startMockWhatsAppAgentServer({
     token: TOKEN,
     port: PORT,
@@ -50,9 +57,11 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  // The bridge's .env points at this fixed port, so say what to do when it is taken.
   if (error instanceof Error && "code" in error && error.code === "EADDRINUSE") {
-    console.error(`Port ${PORT} is already in use. Stop the program using it, then try again.`);
+    console.error(
+      `Port ${PORT} is already in use. Stop the program using it, or pick another port: ` +
+        "MOCK_WHATSAPP_PORT=8790 npm run mock:whatsapp",
+    );
   } else {
     console.error(error instanceof Error ? error.message : String(error));
   }

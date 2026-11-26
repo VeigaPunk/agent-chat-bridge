@@ -53,7 +53,9 @@ createTelegramChannel(options: TelegramOptions): Channel
 - receives messages until `signal` aborts, then resolves;
 - calls `handler` for one message at a time, in arrival order, and waits for it;
 - retries transient failures (network errors, HTTP 429, HTTP 5xx) itself, with
-  backoff, and honours the platform's rate limits;
+  backoff, and honours the platform's rate limits; a send whose outcome is
+  unknown is not repeated, because a duplicate answer is worse than a missing
+  one;
 - rejects with `FatalChannelError` when retrying cannot help, for example when
   the platform rejects the token;
 - answers non-text messages itself with `TEXT_ONLY_NOTICE` and does not pass
@@ -115,7 +117,7 @@ working directory when the file exists, before calling it.
 | `ANTHROPIC_MODEL` | no | `claude-sonnet-5-5` | Model id. |
 | `ANTHROPIC_MAX_TOKENS` | no | `2048` | Longest answer, in tokens. |
 | `ANTHROPIC_BASE_URL` | no | `https://api.anthropic.com` | API base URL. |
-| `SYSTEM_PROMPT` | no | | Instructions given to the model for every chat. |
+| `SYSTEM_PROMPT` | no | Tells the model it is in a chat app and should answer in plain text, without Markdown. | Instructions given to the model for every chat. |
 | `HISTORY_MAX_TURNS` | no | `40` | Turns remembered per conversation. |
 | `DATA_DIR` | no | `./data` | Where history and channel state are kept. |
 | `WHATSAPP_AGENT_TOKEN` | no | | Enables the WhatsApp channel. |
@@ -125,6 +127,17 @@ working directory when the file exists, before calling it.
 | `TELEGRAM_BASE_URL` | no | `https://api.telegram.org` | API base URL. |
 
 At least one channel must be enabled.
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Stopped on request (Ctrl-C or `SIGTERM`). |
+| `1` | Unexpected failure. Restarting may help. |
+| `2` | Configuration problem, such as a missing setting or a rejected token. Restarting will not help until it is fixed. |
+
+If one channel cannot continue, the whole process stops. A supervisor should
+restart on code `1` and leave code `2` alone.
 
 ## Privacy rules for the code
 

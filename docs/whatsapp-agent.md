@@ -93,6 +93,10 @@ Keep your real `ANTHROPIC_API_KEY` in `.env`; only WhatsApp is mocked, so
 Claude is still called for real. The mock token is a fixed development value,
 not a secret.
 
+If the mock says port 8787 is already in use, start it on another port, for
+example `MOCK_WHATSAPP_PORT=8790 npm run mock:whatsapp`, and copy the lines it
+prints then.
+
 In a second terminal, start the bridge:
 
 ```sh
